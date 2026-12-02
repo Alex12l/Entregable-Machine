@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 4 - Marco fotográfico con las manos</title>
+  <link rel="stylesheet" href="./styles/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/p5@2.3.2/lib/p5.js"></script>
+  <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+  <script src="./js/utils.js"></script>
+</head>
+<body>
+  <div class="contenedor">
+    <a class="volver" href="./index.html">&larr; Volver al menú</a>
+    <h2>4. Línea entre dedos índices y foto con marco</h2>
+    <h4>Junta tus dos dedos índices para guardar la foto en PNG</h4>
+    <hr>
+
+    <div id="estado" class="estado">Cargando modelo y cámara...</div>
+    <div id="ml5-result"><!-- Renderizar el canvas --></div>
+
+    <div class="captura">
+      <strong>Última captura:</strong>
+      <div id="captura-info">Todavía no hay capturas.</div>
+      <img id="captura-img" alt="Última captura" hidden>
+    </div>
+  </div>
+
+  <script>
+    //Paso 1 - Objetos y variables
+    let handPose
+    let video
+    let hands = []
+    const UMBRAL = 40               //Distancia (px) para considerar los dedos "juntos"
+    const MARCO = 40                //Grosor del marco (px)
+    let listo = true                //Evita guardar muchas fotos seguidas
+
+    //Paso 2 - Configuración
+    async function setup(){
+      if (!(await probarPermisoCamara())) { noLoop(); return }
+
+      handPose = await ml5.handPose({ flipped: false })
+
+      let lienzo = createCanvas(640, 480)
+      lienzo.parent("ml5-result")
+
+      video = createCapture(VIDEO)
+      video.size(640, 480)
+      video.hide()
+
+      handPose.detectStart(video, gotHands)
+      mostrarEstado("Cámara activa. Muestra las dos manos.", "ok")
+    }
+
+    //Paso 3 - Renderizado
+    function draw(){
+      if (!video) return
+      image(video, 0, 0, width, height)
+
+      //Validación: se necesitan dos manos
+      if (hands.length < 2){
+        listo = true
+        fill(0, 150)
+        noStroke()
+        rect(0, height - 34, width, 34)
+        fill(255)
+        textSize(16)
+        text("Muestra las dos manos a la cámara", 12, height - 11)
+        return
+      }
+
+      //Dedo índice de cada mano
+      let a = hands[0].index_finger_tip
+      let b = hands[1].index_finger_tip
+      let distancia = dist(a.x, a.y, b.x, b.y)
+      let juntos = distancia < UMBRAL
+
+      //Línea entre los dos dedos índices
+      stroke(juntos ? color(0, 255, 0) : color(255, 0, 0))
+      strokeWeight(4)
+      line(a.x, a.y, b.x, b.y)
+      noStroke()
+      fill(255, 255, 0)
+      circle(a.x, a.y, 14)
+      circle(b.x, b.y, 14)
+
+      //Cuando están muy cerca -> guardar (una sola vez hasta que se separen)
+      if (juntos && listo){
+        listo = false
+        guardarFoto()
+      } else if (distancia > UMBRAL * 2){
+        listo = true
+      }
+    }
+
+    //Paso 4 - Resultado del modelo
+    function gotHands(results){
+      hands = results
+    }
+
+    //Paso 5 - Guardar PNG con marco grueso
+    function guardarFoto(){
+      const w = 640 + MARCO * 2
+      const h = 480 + MARCO * 2
+      const lienzoFoto = document.createElement("canvas")
+      lienzoFoto.width = w
+      lienzoFoto.height = h
+      const ctx = lienzoFoto.getContext("2d")
+
+      //Marco exterior (madera) y detalle interior (blanco)
+      ctx.fillStyle = "#5a3a1a"
+      ctx.fillRect(0, 0, w, h)
+      ctx.strokeStyle = "#c9a36b"
+      ctx.lineWidth = 6
+      ctx.strokeRect(6, 6, w - 12, h - 12)
+      ctx.fillStyle = "#f5f0e6"
+      ctx.fillRect(MARCO - 8, MARCO - 8, 640 + 16, 480 + 16)
+
+      //Foto (solo el vídeo, sin la línea de dedos)
+      ctx.drawImage(video.elt, MARCO, MARCO, 640, 480)
+
+      //Descargar como PNG
+      const nombre = "foto-" + Date.now() + ".png"
+      lienzoFoto.toBlob(blob => {
+        const url = URL.createObjectURL(blob)
+        const enlace = document.createElement("a")
+        enlace.href = url
+        enlace.download = nombre
+        document.body.appendChild(enlace)
+        enlace.click()
+        enlace.remove()
+
+        //Vista previa
+        const img = document.getElementById("captura-img")
+        img.src = url
+        img.hidden = false
+        document.getElementById("captura-info").textContent = "Guardada: " + nombre
+        mostrarEstado("¡Foto guardada! Separa los dedos para tomar otra.", "ok")
+      }, "image/png")
+    }
+  </script>
+</body>
+</html>

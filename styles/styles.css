@@ -1,0 +1,175 @@
+/* Base del repositorio Tarea */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+body {
+  background: #f2f4f8;
+  color: #222;
+}
+
+.contenedor {
+  width: 90%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 0 40px;
+}
+
+h2 { margin-bottom: 6px; }
+h4 { color: #555; font-weight: normal; margin-bottom: 10px; }
+hr { margin: 12px 0 18px; border: 0; border-top: 1px solid #ccc; }
+
+
+/* ---------- Navegación ---------- */
+.volver {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: #1a56db;
+  text-decoration: none;
+  font-size: 14px;
+}
+.volver:hover { text-decoration: underline; }
+
+/* ---------- Index ---------- */
+.menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 10px;
+}
+.tarjeta {
+  display: block;
+  background: #fff;
+  border: 1px solid #dde1e8;
+  border-radius: 10px;
+  padding: 18px;
+  text-decoration: none;
+  color: inherit;
+  transition: transform .15s, box-shadow .15s;
+}
+.tarjeta:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .12);
+}
+.tarjeta .numero {
+  display: inline-block;
+  background: #1a56db;
+  color: #fff;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  line-height: 30px;
+  text-align: center;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+.tarjeta h3 { margin-bottom: 6px; }
+.tarjeta p { font-size: 14px; color: #555; }
+
+/* ---------- Controles ---------- */
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+}
+.controles label { font-weight: bold; }
+select, button {
+  padding: 8px 14px;
+  font-size: 15px;
+  border-radius: 6px;
+  border: 1px solid #aab;
+  background: #fff;
+  cursor: pointer;
+}
+button.activo { background: #1a56db; color: #fff; border-color: #1a56db; }
+button.apagado { background: #e5e7eb; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---------- Mensajes ---------- */
+.estado {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: #e8f0fe;
+  color: #1a3d8f;
+  font-size: 14px;
+}
+.estado.error { background: #fde8e8; color: #9b1c1c; }
+.estado.ok { background: #e3f6e8; color: #1e6b36; }
+
+/* ---------- Ejercicio 1: clasificador ---------- */
+.miniaturas {
+  display: flex;
+  gap: 12px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.miniaturas img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border: 3px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color .15s, transform .15s;
+}
+.miniaturas img:hover { transform: scale(1.05); }
+.miniaturas img.seleccionada { border-color: #1a56db; }
+
+.visor {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+#imagen-grande {
+  width: 100%;
+  max-width: 420px;
+  height: 420px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid #ccd;
+  border-radius: 8px;
+}
+.resultado {
+  flex: 1;
+  min-width: 220px;
+  background: #fff;
+  border: 1px solid #dde1e8;
+  border-radius: 8px;
+  padding: 16px;
+}
+.resultado .etiqueta { font-size: 22px; font-weight: bold; margin: 6px 0 12px; }
+.barra { background: #e5e7eb; border-radius: 6px; height: 18px; overflow: hidden; }
+.barra div { background: #1a56db; height: 100%; width: 0; transition: width .3s; }
+.resultado .porcentaje { margin-top: 6px; font-size: 18px; }
+.resultado ul { margin: 10px 0 0 18px; font-size: 14px; color: #555; }
+
+/* ---------- Canvas / vídeo ---------- */
+#ml5-result canvas {
+  max-width: 100%;
+  height: auto !important;
+  border: 2px solid #333;
+  border-radius: 6px;
+}
+.captura { margin-top: 16px; }
+.captura img {
+  max-width: 100%;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  margin-top: 8px;
+}
+
+.tarjeta i.bi {
+  display: block;
+  text-align: center;
+    font-size: 80px;
+    display: block;
+    margin: 15px 0;
+    color: darkcyan;
+}

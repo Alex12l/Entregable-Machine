@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 1 - Clasificador de imágenes</title>
+  <link rel="stylesheet" href="./styles/styles.css">
+</head>
+<body>
+  <div class="contenedor">
+    <a class="volver" href="./index.html">&larr; Volver al menú</a>
+    <h2>1. Clasificador de imágenes - "Image Classifier"</h2>
+    <h4>Selecciona una miniatura para analizarla con MobileNet</h4>
+    <hr>
+
+    <div id="estado" class="estado">Cargando modelo...</div>
+
+    <div class="miniaturas">
+      <img src="./images/animal1.jpg" alt="Miniatura 1" data-id="0">
+      <img src="./images/fruta1.jpg" alt="Miniatura 2" data-id="1">
+      <img src="./images/vehiculo1.jpg" alt="Miniatura 3" data-id="2">
+    </div>
+
+    <div class="visor">
+      <img id="imagen-grande" alt="Imagen seleccionada" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+      <div class="resultado">
+        <strong>El modelo identificó:</strong>
+        <div id="etiqueta" class="etiqueta">---</div>
+        <div class="barra"><div id="barra"></div></div>
+        <div id="porcentaje" class="porcentaje">Confianza: --</div>
+        <ul id="otros"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ML5 modelo derivado de TensorFlow -->
+  <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+  <script src="./js/utils.js"></script>
+  <script>
+    //PASO 1 - Objetos
+    let classifier                  //Representa el modelo ML5
+    let ocupado = false             //Evita analizar dos imágenes a la vez
+    const miniaturas = document.querySelectorAll(".miniaturas img")
+    const grande = document.getElementById("imagen-grande")
+
+    //PASO 2 - Configuración
+    async function iniciar(){
+      try {
+        classifier = await ml5.imageClassifier("MobileNet")
+        mostrarEstado("Modelo listo. Selecciona una miniatura.", "ok")
+      } catch (e) {
+        console.error(e)
+        mostrarEstado("No se pudo cargar el modelo. Revisa tu conexión a internet.", "error")
+      }
+    }
+
+    //PASO 3 - Selección de la miniatura
+    async function seleccionar(miniatura){
+      //Validaciones
+      if (!classifier){
+        mostrarEstado("El modelo aún no está listo, espera unos segundos.", "error")
+        return
+      }
+      if (ocupado) return
+      ocupado = true
+
+      //Marcar la miniatura activa
+      miniaturas.forEach(m => m.classList.remove("seleccionada"))
+      miniatura.classList.add("seleccionada")
+
+      //Mostrarla en grande
+      grande.src = miniatura.src
+      await grande.decode().catch(() => {})
+
+      //PASO 4 - Analizar la imagen
+      mostrarEstado("Analizando imagen...")
+      try {
+        const results = await classifier.classify(grande)
+        mostrarResultados(results)
+        mostrarEstado("Análisis completado.", "ok")
+      } catch (e) {
+        console.error(e)
+        mostrarEstado("Error al analizar la imagen. Si abriste el archivo con doble clic, usa un servidor local (Live Server).", "error")
+      }
+      ocupado = false
+    }
+
+    //PASO 5 - Resultados
+    function mostrarResultados(results){
+      const principal = results[0]
+      const porcentaje = (principal.confidence * 100).toFixed(2)
+
+      document.getElementById("etiqueta").textContent = principal.label
+      document.getElementById("barra").style.width = porcentaje + "%"
+      document.getElementById("porcentaje").textContent = `Confianza: ${porcentaje}%`
+
+      //Otras posibilidades (siguientes del ranking)
+      const lista = document.getElementById("otros")
+      lista.innerHTML = ""
+      results.slice(1, 3).forEach(r => {
+        const li = document.createElement("li")
+        li.textContent = `${r.label} (${(r.confidence * 100).toFixed(2)}%)`
+        lista.appendChild(li)
+      })
+    }
+
+    miniaturas.forEach(m => m.addEventListener("click", () => seleccionar(m)))
+    iniciar()
+  </script>
+</body>
+</html>

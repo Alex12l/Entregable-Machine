@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 3 - Filtro dinámico</title>
+  <link rel="stylesheet" href="./styles/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/p5@2.3.2/lib/p5.js"></script>
+  <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+  <script src="./js/utils.js"></script>
+</head>
+<body>
+  <div class="contenedor">
+    <a class="volver" href="./index.html">&larr; Volver al menú</a>
+    <h2>3. Filtro dinámico - Lentes</h2>
+    <h4>Dos círculos sobre los ojos, sin malla ni máscara</h4>
+    <hr>
+
+    <div class="controles">
+      <button id="btn-on" class="activo">Encender filtro</button>
+      <button id="btn-off">Apagar filtro</button>
+    </div>
+
+    <div id="estado" class="estado">Cargando modelo y cámara...</div>
+    <div id="ml5-result"><!-- Renderizar el canvas --></div>
+  </div>
+
+  <script>
+    //Paso 1 - Objetos y variables
+    let faceMesh
+    let video
+    let faces = []
+    let filtroActivo = true         //Estado del filtro
+    let options = { maxFaces: 1, refineLandmarks: false, flipped: false }
+
+    const btnOn = document.getElementById("btn-on")
+    const btnOff = document.getElementById("btn-off")
+
+    //Botones: encender / apagar
+    function actualizarBotones(){
+      btnOn.classList.toggle("activo", filtroActivo)
+      btnOff.classList.toggle("activo", !filtroActivo)
+      btnOn.disabled = filtroActivo
+      btnOff.disabled = !filtroActivo
+    }
+    btnOn.addEventListener("click", () => { filtroActivo = true; actualizarBotones() })
+    btnOff.addEventListener("click", () => { filtroActivo = false; actualizarBotones() })
+    actualizarBotones()
+
+    //Paso 2 - Configuración
+    async function setup(){
+      if (!(await probarPermisoCamara())) { noLoop(); return }
+
+      faceMesh = await ml5.faceMesh(options)
+
+      let lienzo = createCanvas(640, 480)
+      lienzo.parent("ml5-result")
+
+      video = createCapture(VIDEO)
+      video.size(640, 480)
+      video.hide()
+
+      faceMesh.detectStart(video, gotFaces)
+      mostrarEstado("Cámara activa. Usa los botones para encender o apagar los lentes.", "ok")
+    }
+
+    //Paso 3 - Renderizado
+    function draw(){
+      if (!video) return
+      image(video, 0, 0, width, height)
+
+      if (!filtroActivo || faces.length === 0) return
+      let face = faces[0]
+
+      //Centro de cada ojo
+      let ojoI = face.leftEye
+      let ojoD = face.rightEye
+      //Diámetro proporcional al ancho del ojo (se adapta a la distancia)
+      let diametro = max(ojoI.width, ojoD.width) * 1.9
+
+      //Lentes: dos círculos + puente
+      noFill()
+      stroke(20)
+      strokeWeight(6)
+      circle(ojoI.centerX, ojoI.centerY, diametro)
+      circle(ojoD.centerX, ojoD.centerY, diametro)
+
+      //Puente entre los dos círculos
+      let radio = diametro / 2
+      let dx = ojoD.centerX - ojoI.centerX
+      let dy = ojoD.centerY - ojoI.centerY
+      let largo = sqrt(dx * dx + dy * dy)
+      if (largo > diametro){
+        let ux = dx / largo
+        let uy = dy / largo
+        line(ojoI.centerX + ux * radio, ojoI.centerY + uy * radio,
+             ojoD.centerX - ux * radio, ojoD.centerY - uy * radio)
+      }
+
+      //Cristal semitransparente
+      noStroke()
+      fill(0, 120, 255, 60)
+      circle(ojoI.centerX, ojoI.centerY, diametro - 6)
+      circle(ojoD.centerX, ojoD.centerY, diametro - 6)
+    }
+
+    //Paso 4 - Resultado del modelo
+    function gotFaces(results){
+      faces = results
+    }
+  </script>
+</body>
+</html>
